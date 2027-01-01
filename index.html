@@ -2617,6 +2617,7 @@
   
 #suite-calculator { color:#1e293b; }
 #suite-calculator .table-scroll { overflow-x:auto; }
+#suite-calculator .calc-tab-btn { cursor:pointer; }
 </style>
 <script>
 function showSuite(which) {
@@ -2693,7 +2694,7 @@ function showSuite(which) {
     }
 
     // ===================== NAVIGASI TAB =====================
-    function switchTab(tabName) {
+    function switchCalculatorTab(tabName) {
       const tabs = ['cascade', 'custom', 'ref'];
       tabs.forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
