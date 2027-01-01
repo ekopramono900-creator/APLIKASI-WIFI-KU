@@ -1,0 +1,2938 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manajemen Pembayaran WiFi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --navy: #0f2547;
+      --navy-light: #1b3a6b;
+      --yellow: #facc15;
+      --yellow-hover: #eab308;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-light));
+      color: #fff;
+      padding: 20px 24px;
+      box-shadow: 0 4px 12px rgba(15, 37, 71, 0.15);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.4rem;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand span {
+      background: var(--yellow);
+      color: var(--navy);
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    /* Tombol Kunci / Mode Owner */
+    .lock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 99px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .lock-btn.locked {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .lock-btn.locked:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .lock-btn.unlocked {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: var(--green);
+    }
+
+    .lock-btn.unlocked:hover {
+      background: #bbf7d0;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 5px;
+      border-radius: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .tab-btn.active {
+      background: var(--yellow);
+      color: var(--navy);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .badge-count {
+      background: var(--red);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+
+    .tab-btn.active .badge-count {
+      background: var(--navy);
+      color: var(--yellow);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1200px;
+      margin: 24px auto 0;
+      padding: 0 16px;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: var(--card);
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-group label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+
+    .card-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.05rem;
+      color: var(--navy);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--navy);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+
+    .stat-card.income { border-left-color: var(--green); }
+    .stat-card.expense { border-left-color: var(--red); }
+    .stat-card.profit { border-left-color: var(--yellow); }
+    .stat-card.warning { border-left-color: var(--amber); }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .stat-value {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.45rem;
+      color: var(--navy);
+      margin-top: 4px;
+    }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(15, 37, 71, 0.08);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--navy-light);
+    }
+
+    .btn-yellow {
+      background: var(--yellow);
+      color: var(--navy);
+    }
+
+    .btn-yellow:hover {
+      background: var(--yellow-hover);
+    }
+
+    .btn-wa {
+      background: #16a34a;
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .btn-wa:hover {
+      background: #15803d;
+    }
+
+    .btn-danger-sm {
+      background: var(--red-bg);
+      color: var(--red);
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-danger-sm:hover {
+      background: #fecaca;
+    }
+
+    .btn-danger-sm.btn-locked {
+      background: #e2e8f0;
+      color: #64748b;
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .btn-danger-sm.btn-locked:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-edit-sm {
+      background: #e0e7ff;
+      color: var(--navy);
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-edit-sm:hover {
+      background: #c7d2fe;
+    }
+
+    .progress-wrap {
+      background: #e2e8f0;
+      border-radius: 99px;
+      height: 12px;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .progress-bar {
+      background: linear-gradient(90deg, var(--green), #22c55e);
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    /* Layout Grid Modern untuk Laman Owner */
+    .owner-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .owner-grid-2 > .card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .owner-section-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin: 8px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .owner-section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .card-accent-top {
+      border-top: 4px solid var(--navy);
+    }
+
+    .card-accent-top.gold { border-top-color: var(--yellow); }
+    .card-accent-top.green { border-top-color: var(--green); }
+    .card-accent-top.indigo { border-top-color: #4f46e5; }
+
+    .btn-toggle {
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    .status-lunas {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .status-belum {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .status-kritis {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid #fecaca;
+    }
+
+    /* Highlight Baris Tunggakan > 2 Bulan */
+    tr.row-kritis {
+      background: #fff1f2 !important;
+      box-shadow: inset 4px 0 0 var(--red);
+    }
+
+    tr.row-kritis:hover {
+      background: #ffe4e6 !important;
+    }
+
+    .badge-limit {
+      background: #f1f5f9;
+      color: var(--navy);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .alert-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-left: 5px solid var(--red);
+      color: #991b1b;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .alert-banner.show {
+      display: flex;
+    }
+
+    .alert-banner strong {
+      color: #7f1d1d;
+    }
+
+    .btn-lapor {
+      background: var(--red);
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-lapor:hover {
+      background: #b91c1c;
+    }
+
+    .report-preview {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      color: var(--text);
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+      font-family: inherit;
+      line-height: 1.5;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 0.86rem;
+    }
+
+    thead {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge-paket {
+      background: #e0e7ff;
+      color: var(--navy);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Lock Banner */
+    .security-note {
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Modal PIN & Konfirmasi */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      border-top: 5px solid var(--navy);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-box h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.15rem;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .modal-box p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .pin-input {
+      width: 100%;
+      text-align: center;
+      font-size: 1.4rem;
+      letter-spacing: 8px;
+      font-weight: 700;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .pin-error {
+      color: var(--red);
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-height: 18px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 1100;
+      border-left: 4px solid var(--yellow);
+    }
+
+    @media (max-width: 640px) {
+      .tabs { width: 100%; }
+      .tab-btn { flex: 1 1 auto; justify-content: center; padding: 8px 10px; font-size: 0.8rem; }
+      .header-top { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+
+<nav id="suite-nav" style="position:sticky;top:0;z-index:1000;background:#0b1f3a;padding:10px 16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;box-shadow:0 3px 12px #0002">
+<button type="button" onclick="showSuite('management')" style="border:0;border-radius:9px;padding:10px 18px;font-weight:700;background:#facc15;color:#14243b;cursor:pointer">📋 Manajemen WiFi</button>
+<button type="button" onclick="showSuite('calculator')" style="border:1px solid #ffffff55;border-radius:9px;padding:10px 18px;font-weight:700;background:#ffffff;color:#14243b;cursor:pointer">📡 Kalkulator Jaringan ODP</button>
+</nav>
+
+
+  <header>
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <h1>WiFi Manager <span>PRO</span></h1>
+          <p>Sistem Pembayaran, Pemasukan, Pengeluaran, Tunggakan & Integrasi WhatsApp</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span id="syncStatusBadge" style="font-size:0.76rem; font-weight:600; padding:6px 12px; border-radius:99px; background:rgba(255,255,255,0.12); color:#e2e8f0; display:inline-flex; align-items:center; gap:6px;">
+            ⏳ Menghubungkan...
+          </span>
+          <button id="lockToggleBtn" class="lock-btn locked" onclick="handleLockButtonClick()">
+            🔒 Mode Kasir (Kunci Owner)
+          </button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="kasir" onclick="switchTab('kasir')">Tabel Kasir</button>
+        <button class="tab-btn" data-tab="pengeluaran" onclick="switchTab('pengeluaran')">Pengeluaran</button>
+        <button class="tab-btn" data-tab="tunggakan" onclick="switchTab('tunggakan')">
+          Tunggakan <span class="badge-count" id="unpaidBadge">0</span>
+        </button>
+        <button class="tab-btn" data-tab="owner" onclick="switchTab('owner')">
+          🔒 Tabel Owner
+        </button>
+        <button class="tab-btn" data-tab="pelanggan" onclick="switchTab('pelanggan')">+ Tambah Pelanggan</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="suite-management" class="container">
+
+    <!-- Filter Bulan Global -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label for="bulanFilter">Pilih Bulan Pemantauan:</label>
+        <input type="month" id="bulanFilter" onchange="renderAll()" />
+      </div>
+      <div class="filter-group">
+        <span style="font-size:0.84rem; color:var(--muted);">Paket Iuran:</span>
+        <span class="badge-paket">Rp50.000</span>
+        <span class="badge-paket">Rp80.000</span>
+        <span class="badge-paket">Rp100.000</span>
+      </div>
+    </div>
+
+    <!-- ================= TAB 1: KASIR ================= -->
+    <section id="tab-kasir" class="tab-content active">
+      <div class="card">
+        <div class="card-title">
+          <span>Tabel Pemantauan Kasir (Pembayaran Iuran WiFi)</span>
+          <input type="text" id="searchUser" placeholder="Cari nama / alamat / HP..." oninput="renderKasirTable()" style="font-weight:400; min-width:220px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Tgl Pasang</th>
+                <th>Nama Pelanggan</th>
+                <th>Alamat</th>
+                <th>No. HP / WA</th>
+                <th>Jenis Iuran</th>
+                <th>Status (<span id="labelBulanKasir"></span>)</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="kasirTableBody"></tbody>
+          </table>
+        </div>
+        <p style="font-size:0.78rem; color:var(--muted); margin-top:10px;">
+          *Klik badge <strong>Belum Bayar / Lunas</strong> untuk mengubah status pembayaran pelanggan di bulan yang dipilih.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: PENGELUARAN ================= -->
+    <section id="tab-pengeluaran" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Pencatatan Pengeluaran Operasional</span>
+          <span id="expTotalHeader" class="badge-paket" style="background:var(--red-bg); color:var(--red);">Total: Rp0</span>
+        </div>
+        <form id="expenseForm" onsubmit="addExpense(event)" style="margin-bottom: 18px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Tanggal</label>
+              <input type="date" id="expDate" required />
+            </div>
+            <div class="form-group">
+              <label>Keterangan Pengeluaran</label>
+              <input type="text" id="expDesc" placeholder="Cth: Bayar ISP, Kabel, Router, Listrik" required />
+            </div>
+            <div class="form-group">
+              <label>Nominal (Rp)</label>
+              <input type="number" id="expAmount" min="1000" placeholder="Cth: 500000" required />
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">+ Simpan Pengeluaran</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Tanggal</th>
+                <th>Keterangan</th>
+                <th>Nominal</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody"></tbody>
+          </table>
+        </div>
+        <div class="security-note">
+          <span>🔒</span>
+          <span>Kasir dapat mencatat pengeluaran operasional harian, namun penghapusan catatan pengeluaran dilindungi PIN Owner.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: TUNGGAKAN ================= -->
+    <section id="tab-tunggakan" class="tab-content">
+      <!-- Banner Peringatan Kritis > 2 Bulan -->
+      <div id="tunggakanCriticalBanner" class="alert-banner">
+        <div>
+          <div style="font-weight:700; font-size:0.94rem;">⚠️ Peringatan Batas Tunggakan (> 2 Bulan)</div>
+          <div id="tunggakanCriticalText" style="font-size:0.84rem; margin-top:2px;"></div>
+        </div>
+        <button class="btn-lapor" onclick="openOwnerReportModal(null)">📣 Lapor Semua ke Owner</button>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div class="stat-card warning">
+          <div class="stat-label">Pelanggan Menunggak</div>
+          <div class="stat-value" id="statUnpaidCount">0 User</div>
+          <div class="stat-sub" id="statUnpaidMonth">Bulan -</div>
+        </div>
+        <div class="stat-card expense">
+          <div class="stat-label">Total Nominal Tunggakan</div>
+          <div class="stat-value" id="statUnpaidTotal">Rp0</div>
+          <div class="stat-sub">Akumulasi s/d bulan terpilih</div>
+        </div>
+        <div class="stat-card expense" style="border-left-color:#991b1b;">
+          <div class="stat-label">Melebihi Batas (&gt; 2 Bulan)</div>
+          <div class="stat-value" id="statOverLimitCount" style="color:var(--red);">0 User</div>
+          <div class="stat-sub">Wajib segera dilaporkan ke Owner</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span>Laporan Data User / Client Belum Lunas (<span id="labelBulanTunggakan"></span>)</span>
+            <span class="badge-limit">Maks. Tunggakan: 2 Bulan</span>
+            <span class="badge-limit" style="background:#e0e7ff; color:var(--navy); border-color:#c7d2fe;">📅 Terhitung mulai Desember 2026</span>
+          </div>
+          <button class="btn btn-yellow" onclick="copyUnpaidReport()">📋 Salin Rekap Tunggakan</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama Pelanggan</th>
+                <th>Alamat</th>
+                <th>No. HP / WA</th>
+                <th>Paket Iuran</th>
+                <th>Lama &amp; Total Tunggakan</th>
+                <th>Status</th>
+                <th>Aksi Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="tunggakanTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: OWNER ================= -->
+    <section id="tab-owner" class="tab-content">
+      <!-- Banner Peringatan Kritis untuk Owner -->
+      <div id="ownerCriticalBanner" class="alert-banner">
+        <div>
+          <div style="font-weight:700; font-size:0.94rem;">🚨 Perhatian Owner: Klien Melebihi Batas Tunggakan 2 Bulan</div>
+          <div id="ownerCriticalText" style="font-size:0.84rem; margin-top:2px;"></div>
+        </div>
+        <button class="btn btn-primary" onclick="switchTab('tunggakan')">Lihat di Tab Tunggakan</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card income">
+          <div class="stat-label">Pemasukan Bulan Ini</div>
+          <div class="stat-value" id="statIncome">Rp0</div>
+          <div class="stat-sub" id="statPaidCount">0 dari 0 pelanggan lunas</div>
+        </div>
+        <div class="stat-card expense">
+          <div class="stat-label">Pengeluaran Bulan Ini</div>
+          <div class="stat-value" id="statExpense">Rp0</div>
+          <div class="stat-sub" id="statExpCount">0 transaksi pengeluaran</div>
+        </div>
+        <div class="stat-card profit">
+          <div class="stat-label">Laba Bersih Bulan Ini</div>
+          <div class="stat-value" id="statProfit">Rp0</div>
+          <div class="stat-sub">Pemasukan - Pengeluaran</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Pelanggan Aktif</div>
+          <div class="stat-value" id="statUsers">0 User</div>
+          <div class="stat-sub" id="statPaketSplit">50k: 0 | 80k: 0 | 100k: 0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span>Tabel Pemantauan Owner (Rekap Pemasukan & Pengeluaran Bulanan)</span>
+            <span class="badge-limit">Maks. Tunggakan: 2 Bulan</span>
+            <span class="badge-limit" style="background:#e0e7ff; color:var(--navy); border-color:#c7d2fe;">📅 Terhitung mulai Desember 2026</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bulan</th>
+                <th>Total Pelanggan</th>
+                <th>Lunas / Belum</th>
+                <th>Total Pemasukan</th>
+                <th>Total Pengeluaran</th>
+                <th>Laba Bersih</th>
+              </tr>
+            </thead>
+            <tbody id="ownerMonthlyBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Laporan Perkembangan Pembayaran WiFi -->
+      <div class="card">
+        <div class="card-title">
+          <span>📈 Laporan Perkembangan Pembayaran WiFi</span>
+          <button class="btn btn-yellow" onclick="copyProgressReport()">📋 Salin Laporan Perkembangan</button>
+        </div>
+        <div style="margin-bottom: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:0.88rem; font-weight:600; color:var(--navy);">
+            <span>Tingkat Pelunasan (<span id="progressMonthLabel">-</span>)</span>
+            <span id="progressPercentText">0% (0 / 0 User)</span>
+          </div>
+          <div class="progress-wrap">
+            <div id="progressBarFill" class="progress-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+        <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom:0;">
+          <div class="stat-card income">
+            <div class="stat-label">Target Pemasukan Penuh</div>
+            <div class="stat-value" id="statTargetIncome">Rp0</div>
+            <div class="stat-sub">Jika semua user aktif lunas</div>
+          </div>
+          <div class="stat-card warning">
+            <div class="stat-label">Sisa Piutang Bulan Ini</div>
+            <div class="stat-value" id="statRemainingIncome">Rp0</div>
+            <div class="stat-sub" id="statUnpaidUsersSub">0 user belum bayar</div>
+          </div>
+          <div class="stat-card profit">
+            <div class="stat-label">Rasio Kolektibilitas</div>
+            <div class="stat-value" id="statCollectionRate">0%</div>
+            <div class="stat-sub">Pemasukan ÷ Target</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data & Backup -->
+      <div class="owner-section-label">Manajemen Data &amp; Cadangan Database</div>
+      <div class="owner-grid-2">
+        <!-- Backup & Restore Database (.json) -->
+        <div class="card card-accent-top green">
+          <div>
+            <div class="card-title">
+              <span>🛡️ Backup &amp; Restore Database (.json)</span>
+            </div>
+            <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+              Amankan seluruh data aplikasi (pelanggan, riwayat pembayaran, pengeluaran, PIN, &amp; kontak Owner) ke satu file cadangan <strong>.json</strong> yang dapat dipulihkan kapan saja.
+            </p>
+            <div id="lastBackupInfo" style="font-size:0.78rem; color:var(--muted); background:#f8fafc; border:1px solid var(--border); padding:8px 12px; border-radius:8px; margin-bottom:14px;">
+              Backup terakhir: <strong>Belum pernah dilakukan</strong>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-primary" onclick="backupDatabase()">💾 Backup Database</button>
+            <label class="btn btn-yellow" style="cursor:pointer; margin:0;">
+              ♻️ Restore Database
+              <input type="file" id="restoreDbInput" accept=".json" style="display:none;" onchange="restoreDatabase(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Export & Import Data User Berbasis Excel -->
+        <div class="card card-accent-top gold">
+          <div>
+            <div class="card-title">
+              <span>📊 Export &amp; Import Data User (Excel .xlsx)</span>
+            </div>
+            <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+              Export akan mengunduh seluruh data pelanggan beserta status pembayaran bulan terpilih. Import akan menambahkan atau memperbarui data pelanggan langsung ke <strong>Tabel Pemantauan Kasir</strong>.
+            </p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-primary" onclick="exportUsersToExcel()">⬇️ Export Excel (.xlsx)</button>
+            <label class="btn btn-yellow" style="cursor:pointer; margin:0;">
+              ⬆️ Import Excel (.xlsx / .csv)
+              <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importUsersFromExcel(event)" />
+            </label>
+            <button type="button" class="btn" style="background:#e2e8f0; color:var(--text);" onclick="downloadExcelTemplate()">📄 Template</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keamanan & Sinkronisasi Cloud -->
+      <div class="owner-section-label">Keamanan, Otoritas &amp; Sinkronisasi Cloud</div>
+      <div class="owner-grid-2">
+        <!-- Pengaturan PIN Keamanan Owner -->
+        <div class="card card-accent-top">
+          <div>
+            <div class="card-title">
+              <span>🔐 Keamanan &amp; Kontak Owner</span>
+            </div>
+            <form onsubmit="saveOwnerPhone(event)" style="margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
+              <div class="form-grid" style="grid-template-columns: 1fr auto; align-items: end;">
+                <div class="form-group">
+                  <label>Nomor WhatsApp Owner (Laporan Tunggakan &gt; 2 Bulan)</label>
+                  <input type="tel" id="ownerPhoneInput" placeholder="Cth: 081234567890" />
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan WA</button>
+              </div>
+            </form>
+            <form onsubmit="changeOwnerPin(event)">
+              <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                <div class="form-group">
+                  <label>PIN Lama</label>
+                  <input type="password" id="oldPin" inputmode="numeric" maxlength="6" placeholder="••••" required />
+                </div>
+                <div class="form-group">
+                  <label>PIN Baru (min. 4 angka)</label>
+                  <input type="password" id="newPin" inputmode="numeric" maxlength="6" placeholder="••••" required />
+                </div>
+              </div>
+              <div style="margin-top: 14px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary">Simpan PIN Baru</button>
+                <button type="button" class="btn btn-yellow" onclick="lockOwnerMode()">🔒 Kunci Data Sekarang</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Pengaturan Sinkronisasi Eksternal (Netlify / HP / Laptop) -->
+        <div class="card card-accent-top indigo">
+          <div>
+            <div class="card-title">
+              <span>☁️ Sinkronisasi Hosting / Netlify (HP &amp; Laptop)</span>
+            </div>
+            <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">
+              Agar data otomatis tersinkronisasi saat dibuka di <strong>spontaneous-kitten-727f9a.netlify.app</strong>, HP, dan laptop, masukkan JSON konfigurasi cloud (Firebase) dan gunakan <strong>ID Sinkronisasi</strong> yang sama di semua perangkat.
+            </p>
+            <form onsubmit="saveCloudConfig(event)">
+              <div class="form-group" style="margin-bottom:10px;">
+                <label>ID Sinkronisasi Bersama (Samakan di HP &amp; Laptop)</label>
+                <input type="text" id="customSyncIdInput" placeholder="Cth: wifi-berkah-jember" />
+              </div>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label>Konfigurasi Cloud (JSON Firebase)</label>
+                <textarea id="customFirebaseConfigInput" rows="4" style="padding:10px 12px; border:1px solid var(--border); border-radius:9px; font-family:monospace; font-size:0.8rem;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary">Simpan &amp; Hubungkan</button>
+                <button type="button" class="btn" style="background:#e2e8f0; color:var(--text);" onclick="resetCloudConfig()">Reset Lokal</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: TAMBAH PELANGGAN ================= -->
+    <section id="tab-pelanggan" class="tab-content">
+      <div class="card" style="max-width:720px; margin:0 auto;">
+        <div class="card-title">
+          <span>Laman Penambahan Pelanggan Baru (User / Client)</span>
+        </div>
+        <form id="userForm" onsubmit="addUser(event)">
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+            <div class="form-group">
+              <label>Tanggal Pemasangan</label>
+              <input type="date" id="uDate" required />
+            </div>
+            <div class="form-group">
+              <label>Jenis Iuran / Paket WiFi</label>
+              <select id="uPaket" required>
+                <option value="50000">Rp50.000 / bulan</option>
+                <option value="80000">Rp80.000 / bulan</option>
+                <option value="100000">Rp100.000 / bulan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Nama Lengkap Pelanggan</label>
+              <input type="text" id="uName" placeholder="Cth: Budi Santoso" required />
+            </div>
+            <div class="form-group">
+              <label>Nomor HP / WhatsApp</label>
+              <input type="tel" id="uPhone" placeholder="Cth: 081234567890" required />
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:14px;">
+            <label>Alamat Lengkap</label>
+            <input type="text" id="uAddress" placeholder="Cth: Jl. Melati No. 12, RT 02 / RW 01" required />
+          </div>
+          <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+            <button type="reset" class="btn" style="background:#e2e8f0; color:var(--text);">Reset</button>
+            <button type="submit" class="btn btn-yellow">+ Simpan Pelanggan Baru</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+<section id="suite-calculator" style="display:none;">
+<main class="max-w-[1400px] mx-auto px-4 sm:px-6 mt-5 space-y-5">
+
+    <!-- ==================== TAB 1: ODP BERURUTAN (10 TITIK) ==================== -->
+    <section id="tab-cascade" class="space-y-5">
+
+      <!-- Bagian 1 & 2 Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Bagian 1: Parameter Global Jalur -->
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wide">1. Parameter Global Jalur</h2>
+            <button onclick="resetDefaultData()"
+              class="text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 px-3 py-1.5 rounded-lg transition-colors">
+              Reset Data Awal
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="param-tx" class="block text-xs font-medium text-slate-600 mb-1">Tx Power OLT (dBm)</label>
+              <input id="param-tx" type="number" step="0.1" value="3"
+                class="input-cell w-full px-3 py-2 rounded-lg text-sm font-semibold text-slate-900" oninput="recalculateCascade()" />
+            </div>
+            <div>
+              <label for="param-fiber" class="block text-xs font-medium text-slate-600 mb-1">Redaman Serat (dB/km)</label>
+              <input id="param-fiber" type="number" step="0.01" value="0.35"
+                class="input-cell w-full px-3 py-2 rounded-lg text-sm font-semibold text-slate-900" oninput="recalculateCascade()" />
+            </div>
+            <div>
+              <label for="param-splice" class="block text-xs font-medium text-slate-600 mb-1">Loss / Splice (dB)</label>
+              <input id="param-splice" type="number" step="0.01" value="0.1"
+                class="input-cell w-full px-3 py-2 rounded-lg text-sm font-semibold text-slate-900" oninput="recalculateCascade()" />
+            </div>
+            <div>
+              <label for="param-conn" class="block text-xs font-medium text-slate-600 mb-1">Loss / Konektor (dB)</label>
+              <input id="param-conn" type="number" step="0.05" value="0.5"
+                class="input-cell w-full px-3 py-2 rounded-lg text-sm font-semibold text-slate-900" oninput="recalculateCascade()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Bagian 2: Ringkasan Jalur Aktif -->
+        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+          <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wide mb-3.5">2. Ringkasan Jalur Aktif</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+              <div class="text-[11px] font-medium text-slate-500">Total Titik Aktif</div>
+              <div id="sum-active" class="text-xl font-bold text-slate-900 mt-1">7</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+              <div class="text-[11px] font-medium text-slate-500">Total Jarak (km)</div>
+              <div id="sum-distance" class="text-xl font-bold text-slate-900 mt-1">2.3</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+              <div class="text-[11px] font-medium text-slate-500">Rata-rata RX (dBm)</div>
+              <div id="sum-avg-rx" class="text-xl font-bold text-slate-900 mt-1">-20.561</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+              <div class="text-[11px] font-medium text-slate-500">RX Terendah (dBm)</div>
+              <div id="sum-min-rx" class="text-xl font-bold text-slate-900 mt-1">-25.555</div>
+            </div>
+            <div class="col-span-2 sm:col-span-1 bg-slate-50 border border-slate-200/80 rounded-lg p-3 flex flex-col justify-center">
+              <div class="text-[11px] font-medium text-slate-500 mb-1.5">Status Jalur</div>
+              <div id="sum-status-badge" class="inline-flex items-center justify-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                MARGIN TIPIS
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 text-[11px] text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+            <span><strong>Status Jalur:</strong> &ge; -23 AMAN | &ge; -26 MARGIN TIPIS | &lt; -26 KRITIS</span>
+            <span><strong>Status RX Titik:</strong> &ge; -24 AMAN | &ge; -27 MARGIN TIPIS | &lt; -27 KRITIS</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bagian 3: Tabel Simulasi ODP Berurutan -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wide">3. Tabel Simulasi ODP Berurutan (10 Titik ODP)</h2>
+        </div>
+
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-xs text-left border-collapse min-w-[1180px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="px-3 py-2.5 font-semibold sticky left-0 bg-slate-100 z-10 border-r border-slate-200">Titik ODP</th>
+                <th class="px-2 py-2.5 font-semibold text-center">Status</th>
+                <th class="px-2 py-2.5 font-semibold text-center">Jarak dari<br/>Sblm (km)</th>
+                <th class="px-2 py-2.5 font-semibold text-center">Jml<br/>Splice</th>
+                <th class="px-2 py-2.5 font-semibold text-center">Jml<br/>Konektor</th>
+                <th class="px-2 py-2.5 font-semibold text-center">Rasio Tap</th>
+                <th class="px-2 py-2.5 font-semibold text-center">PLC di ODP</th>
+                <th class="px-2.5 py-2.5 font-semibold text-right bg-slate-50">Daya Masuk<br/>(dBm)</th>
+                <th class="px-2.5 py-2.5 font-semibold text-right bg-slate-50">Loss Kabel+<br/>Spl+Kon (dB)</th>
+                <th class="px-2.5 py-2.5 font-semibold text-right bg-slate-50">Loss Cabang<br/>Rasio (dB)</th>
+                <th class="px-2.5 py-2.5 font-semibold text-right bg-slate-50">Loss PLC<br/>(dB)</th>
+                <th class="px-2.5 py-2.5 font-semibold text-right bg-blue-50/60 text-blue-900">RX ONU<br/>(dBm)</th>
+                <th class="px-2.5 py-2.5 font-semibold text-right bg-slate-50">Loss Utama /<br/>Pass (dB)</th>
+                <th class="px-2.5 py-2.5 font-semibold text-right bg-slate-50">Daya Lanjut<br/>(dBm)</th>
+                <th class="px-2.5 py-2.5 font-semibold text-center">Status RX</th>
+              </tr>
+            </thead>
+            <tbody id="cascade-tbody" class="divide-y divide-slate-200">
+              <!-- Baris diisi otomatis oleh JavaScript -->
+            </tbody>
+            <tfoot id="cascade-tfoot" class="bg-slate-100 border-t-2 border-slate-300 font-semibold text-slate-800">
+              <!-- Baris Total/Rata-rata diisi otomatis -->
+            </tfoot>
+          </table>
+        </div>
+        <div class="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-600">
+          *Tips: Untuk simulasi 5–7 titik saja, cukup ubah kolom <strong>Status</strong> menjadi <em>'Non-Aktif'</em> pada ODP 8–10, atau pilih <em>'Tanpa Rasio (Ujung)'</em> di titik terakhir Anda.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KALKULATOR RASIO CUSTOM ==================== -->
+    <section id="tab-custom" class="hidden">
+      <div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Kalkulator Rasio Custom</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Rumus: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">-10 * LOG10(Persentase) + Excess Loss</code>
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="custom-main" class="block text-xs font-medium text-slate-700 mb-1">Port Utama (%)</label>
+            <input id="custom-main" type="number" min="1" max="99" step="1" value="80"
+              class="input-cell w-full px-3 py-2 rounded-lg text-sm font-semibold text-slate-900" oninput="calculateCustomRatio()" />
+            <div class="text-[11px] text-slate-400 mt-1" id="custom-main-dec">Desimal: 0.80</div>
+          </div>
+          <div>
+            <label for="custom-tap" class="block text-xs font-medium text-slate-700 mb-1">Port Cabang (%)</label>
+            <input id="custom-tap" type="number" readonly value="20"
+              class="w-full px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 border border-slate-200 cursor-not-allowed" />
+            <div class="text-[11px] text-slate-400 mt-1" id="custom-tap-dec">Desimal: 0.20</div>
+          </div>
+          <div>
+            <label for="custom-excess" class="block text-xs font-medium text-slate-700 mb-1">Excess Loss (dB)</label>
+            <input id="custom-excess" type="number" min="0" step="0.05" value="0.3"
+              class="input-cell w-full px-3 py-2 rounded-lg text-sm font-semibold text-slate-900" oninput="calculateCustomRatio()" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-200">
+          <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3.5">
+            <div class="text-xs font-medium text-blue-700">Loss Utama (dB)</div>
+            <div id="out-loss-main" class="text-2xl font-bold text-blue-900 mt-1">1.2691</div>
+          </div>
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3.5">
+            <div class="text-xs font-medium text-emerald-700">Loss Cabang (dB)</div>
+            <div id="out-loss-tap" class="text-2xl font-bold text-emerald-900 mt-1">7.2897</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+            <div class="text-xs font-medium text-slate-600">Cek Total (%)</div>
+            <div id="out-total-pct" class="text-2xl font-bold text-slate-900 mt-1">100%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: REFERENSI SPLITTER ==================== -->
+    <section id="tab-ref" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Tabel A -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-semibold text-slate-800">A. Pasangan Splitter Rasio (FBT)</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="px-3 py-2.5 font-semibold">Rasio</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Loss Utama (dB)</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Loss Cabang (dB)</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Loss Teori Utama</th>
+                  <th class="px-3 py-2.5 font-semibold">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="ref-fbt-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabel B -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden self-start">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-semibold text-slate-800">B. Splitter PLC Simetris</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="px-3 py-2.5 font-semibold">Tipe PLC</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Loss Praktis (dB)</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Loss Teori (dB)</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Excess Loss (dB)</th>
+                  <th class="px-3 py-2.5 font-semibold">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="ref-plc-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</section>
+
+
+  <!-- Modal PIN Owner -->
+  <div id="pinModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>🔒 Verifikasi PIN Owner</h3>
+      <p id="pinModalDesc">Masukkan PIN Owner untuk membuka akses data ini. (PIN default: <strong>1234</strong>)</p>
+      <form onsubmit="submitPin(event)">
+        <input type="password" id="pinInput" class="pin-input" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" required />
+        <div id="pinError" class="pin-error"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" style="background:#e2e8f0; color:var(--text);" onclick="closePinModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Buka Kunci</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Lapor Owner (Tunggakan > 2 Bulan) -->
+  <div id="ownerReportModal" class="modal-overlay">
+    <div class="modal-box" style="max-width: 460px; border-top-color: var(--red);">
+      <h3 id="ownerReportTitle">🚨 Laporan Tunggakan ke Owner</h3>
+      <p id="ownerReportDesc">Klien berikut telah melebihi batas maksimal tunggakan 2 bulan. Silakan kirim laporan ini ke WhatsApp Owner atau salin teksnya.</p>
+      <div id="ownerReportPreview" class="report-preview"></div>
+      <div class="modal-actions" style="flex-wrap:wrap;">
+        <button type="button" class="btn" style="background:#e2e8f0; color:var(--text);" onclick="closeOwnerReportModal()">Tutup</button>
+        <button type="button" class="btn btn-yellow" onclick="copyOwnerReportText()">📋 Salin Laporan</button>
+        <a id="ownerReportWaLink" href="#" target="_blank" class="btn btn-wa" style="padding:10px 16px; font-size:0.86rem;">📲 Kirim WA ke Owner</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus -->
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Konfirmasi Hapus Data</h3>
+      <p id="confirmModalDesc">Apakah Anda yakin ingin menghapus data ini?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn" style="background:#e2e8f0; color:var(--text);" onclick="closeConfirmModal()">Batal</button>
+        <button type="button" class="btn" style="background:var(--red); color:#fff;" onclick="executeConfirmAction()">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Data Pelanggan -->
+  <div id="editUserModal" class="modal-overlay">
+    <div class="modal-box" style="max-width: 460px;">
+      <h3>✏️ Edit Data Pelanggan</h3>
+      <p>Perbarui data pelanggan di bawah ini. Perubahan akan langsung tersinkronisasi ke seluruh tabel.</p>
+      <form onsubmit="saveEditedUser(event)">
+        <input type="hidden" id="editUserId" />
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div class="form-group">
+            <label>Tanggal Pemasangan</label>
+            <input type="date" id="editDate" required />
+          </div>
+          <div class="form-group">
+            <label>Paket Iuran</label>
+            <select id="editPaket" required>
+              <option value="50000">Rp50.000 / bulan</option>
+              <option value="80000">Rp80.000 / bulan</option>
+              <option value="100000">Rp100.000 / bulan</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label>Nama Lengkap</label>
+          <input type="text" id="editName" required />
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label>Nomor HP / WhatsApp</label>
+          <input type="tel" id="editPhone" required />
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label>Alamat Lengkap</label>
+          <input type="text" id="editAddress" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" style="background:#e2e8f0; color:var(--text);" onclick="closeEditUserModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Format Rupiah
+    const formatRp = (num) => 'Rp' + Number(num || 0).toLocaleString('id-ID');
+
+    // Nama Bulan Indonesia
+    const monthNames = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const formatMonthLabel = (ym) => {
+      if (!ym) return '-';
+      const [y, m] = ym.split('-');
+      return `${monthNames[parseInt(m, 10) - 1]} ${y}`;
+    };
+
+    const formatWaNumber = (phone) => {
+      let clean = phone.replace(/[^0-9]/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+      else if (clean.startsWith('8')) clean = '62' + clean;
+      return clean;
+    };
+
+    // Load Data dari localStorage atau data contoh awal
+    let users = JSON.parse(localStorage.getItem('wifi_users')) || [
+      { id: '1', tglPasang: '2026-01-05', name: 'Budi Santoso', address: 'Jl. Melati No. 12', phone: '081234567890', paket: 50000 },
+      { id: '2', tglPasang: '2026-03-12', name: 'Siti Aminah', address: 'Dusun Krajan RT 02', phone: '085123456789', paket: 80000 },
+      { id: '3', tglPasang: '2026-06-20', name: 'Hendra Wijaya', address: 'Jl. Raya Utama 05', phone: '085812345678', paket: 100000 }
+    ];
+
+    let payments = JSON.parse(localStorage.getItem('wifi_payments')) || {
+      '1': { '2026-12': true },
+      '3': { '2026-12': true }
+    };
+
+    let expenses = JSON.parse(localStorage.getItem('wifi_expenses')) || [
+      { id: 'e1', date: '2026-12-05', desc: 'Tagihan Bandwidth ISP Utama', amount: 1500000 },
+      { id: 'e2', date: '2026-12-10', desc: 'Pembelian Kabel & Konektor LAN', amount: 120000 }
+    ];
+
+    // State Keamanan Owner
+    let ownerPin = localStorage.getItem('wifi_owner_pin') || '1234';
+    let ownerPhone = localStorage.getItem('wifi_owner_phone') || '';
+    let isOwnerUnlocked = false;
+    let pendingAuthCallback = null;
+    let pendingConfirmCallback = null;
+    let currentTab = 'kasir';
+    let currentOwnerReportText = '';
+    const MAX_ARREARS_MONTHS = 2;
+    const REPORT_START_YM = '2026-12';
+
+    // Helper global untuk sinkronisasi cloud (diisi oleh modul sinkronisasi di bawah)
+    window._cloudSaveFn = null;
+
+    function saveData() {
+      localStorage.setItem('wifi_users', JSON.stringify(users));
+      localStorage.setItem('wifi_payments', JSON.stringify(payments));
+      localStorage.setItem('wifi_expenses', JSON.stringify(expenses));
+      localStorage.setItem('wifi_owner_pin', ownerPin);
+      localStorage.setItem('wifi_owner_phone', ownerPhone);
+
+      if (typeof window._cloudSaveFn === 'function') {
+        window._cloudSaveFn({
+          users,
+          payments,
+          expenses,
+          ownerPin,
+          ownerPhone,
+          updatedAt: new Date().toISOString()
+        });
+      }
+    }
+
+    function saveOwnerPhone(e) {
+      e.preventDefault();
+      ownerPhone = document.getElementById('ownerPhoneInput').value.trim();
+      saveData();
+      showToast('Nomor WhatsApp Owner berhasil disimpan!');
+    }
+
+    // Hitung daftar bulan menunggak mulai Desember 2026 (atau tglPasang jika lebih akhir) s/d bulanFilter
+    function getUnpaidMonthsForUser(user, upToYM) {
+      if (!user || !upToYM) return [];
+      if (upToYM < REPORT_START_YM) return [];
+
+      const installYM = (user.tglPasang || REPORT_START_YM).slice(0, 7);
+      const startYM = installYM > REPORT_START_YM ? installYM : REPORT_START_YM;
+      if (startYM > upToYM) return [];
+
+      const [startY, startM] = startYM.split('-').map(Number);
+      const [endY, endM] = upToYM.split('-').map(Number);
+      const unpaid = [];
+
+      let y = startY;
+      let m = startM;
+      while (y < endY || (y === endY && m <= endM)) {
+        const ym = `${y}-${String(m).padStart(2, '0')}`;
+        if (!(payments[user.id] && payments[user.id][ym])) {
+          unpaid.push(ym);
+        }
+        m++;
+        if (m > 12) {
+          m = 1;
+          y++;
+        }
+      }
+      return unpaid;
+    }
+
+    // Modal Lapor Owner
+    function openOwnerReportModal(userId) {
+      const ym = document.getElementById('bulanFilter').value;
+      const bulanText = formatMonthLabel(ym);
+      let text = '';
+
+      if (userId) {
+        const u = users.find(x => x.id === userId);
+        if (!u) return;
+        const unpaidMonths = getUnpaidMonthsForUser(u, ym);
+        const total = unpaidMonths.length * u.paket;
+        const listStr = unpaidMonths.map(m => formatMonthLabel(m)).join(', ');
+
+        document.getElementById('ownerReportTitle').textContent = '🚨 Lapor Klien Melebihi Batas (> 2 Bulan)';
+        document.getElementById('ownerReportDesc').textContent =
+          `${u.name} telah menunggak ${unpaidMonths.length} bulan (melebihi batas maksimal 2 bulan).`;
+
+        text = `*LAPORAN TUNGGAKAN KRITIS (> 2 BULAN)*\n`;
+        text += `Periode Pantau: s/d ${bulanText}\n\n`;
+        text += `Nama: ${u.name}\n`;
+        text += `Alamat: ${u.address}\n`;
+        text += `No. HP / WA: ${u.phone}\n`;
+        text += `Paket Iuran: ${formatRp(u.paket)} / bulan\n`;
+        text += `Lama Tunggakan: *${unpaidMonths.length} Bulan*\n`;
+        text += `Bulan Belum Lunas: ${listStr}\n`;
+        text += `Total Tunggakan: *${formatRp(total)}*\n\n`;
+        text += `Mohon arahan / tindak lanjut dari Owner.`;
+      } else {
+        const criticalUsers = users
+          .map(u => ({ u, unpaidMonths: getUnpaidMonthsForUser(u, ym) }))
+          .filter(item => item.unpaidMonths.length > MAX_ARREARS_MONTHS);
+
+        if (criticalUsers.length === 0) {
+          showToast('Tidak ada pelanggan yang melebihi batas tunggakan 2 bulan.');
+          return;
+        }
+
+        const grandTotal = criticalUsers.reduce((s, item) => s + (item.unpaidMonths.length * item.u.paket), 0);
+        document.getElementById('ownerReportTitle').textContent = `🚨 Lapor ${criticalUsers.length} Klien Kritis ke Owner`;
+        document.getElementById('ownerReportDesc').textContent =
+          `Berikut daftar seluruh pelanggan yang menunggak lebih dari 2 bulan s/d ${bulanText}.`;
+
+        text = `*LAPORAN SEMUA TUNGGAKAN KRITIS (> 2 BULAN)*\n`;
+        text += `Periode Pantau: s/d ${bulanText}\n`;
+        text += `Jumlah Klien: ${criticalUsers.length} User | Total: ${formatRp(grandTotal)}\n\n`;
+        criticalUsers.forEach((item, idx) => {
+          const total = item.unpaidMonths.length * item.u.paket;
+          const listStr = item.unpaidMonths.map(m => formatMonthLabel(m)).join(', ');
+          text += `${idx + 1}. *${item.u.name}* (${item.u.address})\n`;
+          text += `   HP: ${item.u.phone} | ${item.unpaidMonths.length} bln (${listStr})\n`;
+          text += `   Total: *${formatRp(total)}*\n`;
+        });
+      }
+
+      currentOwnerReportText = text;
+      document.getElementById('ownerReportPreview').textContent = text;
+
+      const waLink = document.getElementById('ownerReportWaLink');
+      const waTarget = ownerPhone ? formatWaNumber(ownerPhone) : '';
+      waLink.href = waTarget
+        ? `https://wa.me/${waTarget}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+      document.getElementById('ownerReportModal').classList.add('show');
+    }
+
+    function closeOwnerReportModal() {
+      document.getElementById('ownerReportModal').classList.remove('show');
+    }
+
+    function copyOwnerReportText() {
+      if (!currentOwnerReportText) return;
+      const ta = document.createElement('textarea');
+      ta.value = currentOwnerReportText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Laporan Owner berhasil disalin ke clipboard!');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+    }
+
+    // Set default dates
+    const today = new Date();
+    const rawCurrentYM = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    const currentYM = rawCurrentYM < REPORT_START_YM ? REPORT_START_YM : rawCurrentYM;
+    const todayStr = today.toISOString().split('T')[0];
+
+    document.getElementById('bulanFilter').value = currentYM;
+    document.getElementById('uDate').value = todayStr;
+    document.getElementById('expDate').value = todayStr;
+    document.getElementById('ownerPhoneInput').value = ownerPhone;
+
+    function updateLastBackupUI() {
+      const el = document.getElementById('lastBackupInfo');
+      if (!el) return;
+      const last = localStorage.getItem('wifi_last_backup');
+      el.innerHTML = last
+        ? `Backup terakhir: <strong style="color:var(--green);">${last}</strong>`
+        : `Backup terakhir: <strong>Belum pernah dilakukan</strong>`;
+    }
+    updateLastBackupUI();
+
+    // Backup Database Lengkap ke file .json
+    function backupDatabase() {
+      const backupData = {
+        app: 'WiFi Manager PRO',
+        version: '1.0',
+        exportedAt: new Date().toISOString(),
+        data: {
+          users,
+          payments,
+          expenses,
+          ownerPin,
+          ownerPhone
+        }
+      };
+
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `Backup-WiFi-Manager-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      const readableTime = new Date().toLocaleString('id-ID');
+      localStorage.setItem('wifi_last_backup', readableTime);
+      updateLastBackupUI();
+      showToast('Backup database (.json) berhasil diunduh!');
+    }
+
+    // Restore Database dari file .json dengan konfirmasi aman
+    function restoreDatabase(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          const payload = parsed.data || parsed;
+
+          if (!Array.isArray(payload.users) || typeof payload.payments !== 'object' || !Array.isArray(payload.expenses)) {
+            showToast('File backup tidak valid atau struktur database tidak sesuai!');
+            e.target.value = '';
+            return;
+          }
+
+          openConfirmModal(
+            `Pulihkan database dari "${file.name}"? (${payload.users.length} pelanggan, ${payload.expenses.length} pengeluaran). Data saat ini akan diganti.`,
+            () => {
+              users = payload.users;
+              payments = payload.payments || {};
+              expenses = payload.expenses || [];
+              if (typeof payload.ownerPin === 'string' && payload.ownerPin.length >= 4) {
+                ownerPin = payload.ownerPin;
+              }
+              if (typeof payload.ownerPhone === 'string') {
+                ownerPhone = payload.ownerPhone;
+                const phoneInput = document.getElementById('ownerPhoneInput');
+                if (phoneInput) phoneInput.value = ownerPhone;
+              }
+
+              saveData();
+              renderAll();
+              showToast('Database berhasil dipulihkan (Restore sukses)!');
+            }
+          );
+        } catch (err) {
+          showToast('Gagal membaca file backup JSON. Pastikan file tidak rusak.');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+    // Update Tampilan Tombol Kunci Header
+    function updateLockUI() {
+      const btn = document.getElementById('lockToggleBtn');
+      const ownerTab = document.querySelector('.tab-btn[data-tab="owner"]');
+      if (isOwnerUnlocked) {
+        btn.className = 'lock-btn unlocked';
+        btn.innerHTML = '🔓 Mode Owner Aktif (Klik untuk Kunci)';
+        ownerTab.innerHTML = '🔓 Tabel Owner';
+      } else {
+        btn.className = 'lock-btn locked';
+        btn.innerHTML = '🔒 Mode Kasir (Kunci Owner)';
+        ownerTab.innerHTML = '🔒 Tabel Owner';
+      }
+      if (typeof renderKasirTable === 'function') {
+        renderKasirTable();
+      }
+    }
+
+    function handleLockButtonClick() {
+      if (isOwnerUnlocked) {
+        lockOwnerMode();
+      } else {
+        requireOwnerAuth(() => {
+          showToast('Akses Owner berhasil dibuka.');
+        }, 'Masukkan PIN Owner untuk mengaktifkan Mode Owner.');
+      }
+    }
+
+    function lockOwnerMode() {
+      isOwnerUnlocked = false;
+      updateLockUI();
+      if (currentTab === 'owner') {
+        switchTab('kasir');
+      }
+      showToast('Data Owner telah dikunci kembali (Mode Kasir).');
+    }
+
+    function requireOwnerAuth(callback, customDesc) {
+      if (isOwnerUnlocked) {
+        callback();
+        return;
+      }
+      pendingAuthCallback = callback;
+      document.getElementById('pinModalDesc').innerHTML =
+        customDesc || 'Masukkan PIN Owner untuk membuka akses data ini. (PIN default: <strong>1234</strong>)';
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').textContent = '';
+      document.getElementById('pinModal').classList.add('show');
+      setTimeout(() => document.getElementById('pinInput').focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.remove('show');
+      pendingAuthCallback = null;
+    }
+
+    function submitPin(e) {
+      e.preventDefault();
+      const input = document.getElementById('pinInput').value.trim();
+      if (input === ownerPin) {
+        isOwnerUnlocked = true;
+        updateLockUI();
+        const cb = pendingAuthCallback;
+        closePinModal();
+        if (cb) cb();
+      } else {
+        document.getElementById('pinError').textContent = 'PIN salah! Silakan coba lagi.';
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+      }
+    }
+
+    function changeOwnerPin(e) {
+      e.preventDefault();
+      const oldP = document.getElementById('oldPin').value.trim();
+      const newP = document.getElementById('newPin').value.trim();
+      if (oldP !== ownerPin) {
+        showToast('PIN lama tidak sesuai!');
+        return;
+      }
+      if (newP.length < 4) {
+        showToast('PIN baru minimal 4 karakter!');
+        return;
+      }
+      ownerPin = newP;
+      saveData();
+      e.target.reset();
+      showToast('PIN Owner berhasil diperbarui!');
+    }
+
+    // Modal Konfirmasi Hapus (Pengganti confirm())
+    function openConfirmModal(desc, callback) {
+      pendingConfirmCallback = callback;
+      document.getElementById('confirmModalDesc').textContent = desc;
+      document.getElementById('confirmModal').classList.add('show');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('show');
+      pendingConfirmCallback = null;
+    }
+
+    function executeConfirmAction() {
+      const cb = pendingConfirmCallback;
+      closeConfirmModal();
+      if (cb) cb();
+    }
+
+    // Navigasi Tab
+    function switchTab(name) {
+      if (name === 'owner' && !isOwnerUnlocked) {
+        requireOwnerAuth(() => {
+          switchTab('owner');
+        }, 'Tab Tabel Owner dilindungi. Masukkan PIN Owner untuk melanjutkan.');
+        return;
+      }
+
+      currentTab = name;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(`tab-${name}`).classList.add('active');
+      document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
+      renderAll();
+    }
+
+    // Tambah Pelanggan
+    function addUser(e) {
+      e.preventDefault();
+      const newUser = {
+        id: Date.now().toString(),
+        tglPasang: document.getElementById('uDate').value,
+        paket: Number(document.getElementById('uPaket').value),
+        name: document.getElementById('uName').value.trim(),
+        phone: document.getElementById('uPhone').value.trim(),
+        address: document.getElementById('uAddress').value.trim()
+      };
+      users.push(newUser);
+      saveData();
+      e.target.reset();
+      document.getElementById('uDate').value = todayStr;
+      showToast('Pelanggan baru berhasil ditambahkan!');
+      switchTab('kasir');
+    }
+
+    function openEditUserModal(id) {
+      const u = users.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById('editUserId').value = u.id;
+      document.getElementById('editDate').value = u.tglPasang || todayStr;
+      document.getElementById('editPaket').value = String(u.paket);
+      document.getElementById('editName').value = u.name;
+      document.getElementById('editPhone').value = u.phone;
+      document.getElementById('editAddress').value = u.address;
+      document.getElementById('editUserModal').classList.add('show');
+    }
+
+    function closeEditUserModal() {
+      document.getElementById('editUserModal').classList.remove('show');
+    }
+
+    function saveEditedUser(e) {
+      e.preventDefault();
+      const id = document.getElementById('editUserId').value;
+      const idx = users.findIndex(x => x.id === id);
+      if (idx === -1) return;
+
+      users[idx] = {
+        ...users[idx],
+        tglPasang: document.getElementById('editDate').value,
+        paket: Number(document.getElementById('editPaket').value),
+        name: document.getElementById('editName').value.trim(),
+        phone: document.getElementById('editPhone').value.trim(),
+        address: document.getElementById('editAddress').value.trim()
+      };
+      saveData();
+      closeEditUserModal();
+      renderAll();
+      showToast('Data pelanggan berhasil diperbarui!');
+    }
+
+    function deleteUser(id) {
+      if (!isOwnerUnlocked) {
+        showToast('🔒 Kunci Owner harus dibuka terlebih dahulu untuk menghapus pelanggan!');
+        requireOwnerAuth(() => {
+          showToast('Kunci Owner terbuka. Anda sekarang dapat menghapus pelanggan.');
+        }, 'Kunci Owner masih terkunci. Masukkan PIN Owner terlebih dahulu untuk menghapus data pelanggan.');
+        return;
+      }
+      const u = users.find(x => x.id === id);
+      openConfirmModal(`Hapus data pelanggan "${u ? u.name : ''}" beserta riwayat pembayarannya?`, () => {
+        users = users.filter(x => x.id !== id);
+        delete payments[id];
+        saveData();
+        renderAll();
+        showToast('Pelanggan telah dihapus.');
+      });
+    }
+
+    // Ubah Status Pembayaran
+    function togglePayment(userId) {
+      const ym = document.getElementById('bulanFilter').value;
+      if (!payments[userId]) payments[userId] = {};
+      payments[userId][ym] = !payments[userId][ym];
+      saveData();
+      renderAll();
+      const isPaid = payments[userId][ym];
+      showToast(isPaid ? 'Status diubah menjadi LUNAS' : 'Status diubah menjadi Belum Bayar');
+    }
+
+    // Tambah Pengeluaran
+    function addExpense(e) {
+      e.preventDefault();
+      const exp = {
+        id: Date.now().toString(),
+        date: document.getElementById('expDate').value,
+        desc: document.getElementById('expDesc').value.trim(),
+        amount: Number(document.getElementById('expAmount').value)
+      };
+      expenses.push(exp);
+      saveData();
+      e.target.reset();
+      document.getElementById('expDate').value = todayStr;
+      renderAll();
+      showToast('Pengeluaran berhasil dicatat!');
+    }
+
+    function deleteExpense(id) {
+      requireOwnerAuth(() => {
+        openConfirmModal('Hapus catatan pengeluaran operasional ini?', () => {
+          expenses = expenses.filter(ex => ex.id !== id);
+          saveData();
+          renderAll();
+          showToast('Catatan pengeluaran telah dihapus.');
+        });
+      }, 'Menghapus catatan pengeluaran membutuhkan otorisasi PIN Owner.');
+    }
+
+    // Render Tabel Kasir
+    function renderKasirTable() {
+      const ym = document.getElementById('bulanFilter').value;
+      const keyword = document.getElementById('searchUser').value.toLowerCase();
+      document.getElementById('labelBulanKasir').textContent = formatMonthLabel(ym);
+
+      const filtered = users.filter(u =>
+        u.name.toLowerCase().includes(keyword) ||
+        u.address.toLowerCase().includes(keyword) ||
+        u.phone.toLowerCase().includes(keyword)
+      );
+
+      const tbody = document.getElementById('kasirTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Belum ada data pelanggan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((u, i) => {
+        const isPaid = Boolean(payments[u.id] && payments[u.id][ym]);
+
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${u.tglPasang}</td>
+            <td><strong>${u.name}</strong></td>
+            <td>${u.address}</td>
+            <td>${u.phone}</td>
+            <td><span class="badge-paket">${formatRp(u.paket)}</span></td>
+            <td>
+              <button class="btn-toggle ${isPaid ? 'status-lunas' : 'status-belum'}" onclick="togglePayment('${u.id}')">
+                ${isPaid ? '✓ Lunas' : '• Belum Bayar'}
+              </button>
+            </td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn-edit-sm" onclick="openEditUserModal('${u.id}')">Edit</button>
+                <button
+                  class="btn-danger-sm ${isOwnerUnlocked ? '' : 'btn-locked'}"
+                  title="${isOwnerUnlocked ? 'Hapus pelanggan' : 'Buka Kunci Owner untuk menghapus'}"
+                  onclick="deleteUser('${u.id}')">
+                  ${isOwnerUnlocked ? 'Hapus' : '🔒 Hapus'}
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Render Tabel Pengeluaran Bulan Terpilih
+    function renderExpenseTable() {
+      const ym = document.getElementById('bulanFilter').value;
+      const monthExp = expenses.filter(ex => ex.date.startsWith(ym));
+      const totalExp = monthExp.reduce((sum, ex) => sum + ex.amount, 0);
+      document.getElementById('expTotalHeader').textContent = `Total: ${formatRp(totalExp)}`;
+
+      const tbody = document.getElementById('expenseTableBody');
+      if (monthExp.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Belum ada pengeluaran pada bulan ${formatMonthLabel(ym)}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = monthExp.map((ex, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${ex.date}</td>
+          <td>${ex.desc}</td>
+          <td><strong style="color:var(--red);">${formatRp(ex.amount)}</strong></td>
+          <td><button class="btn-danger-sm" onclick="deleteExpense('${ex.id}')">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Laporan Tunggakan (Belum Lunas)
+    function renderTunggakanTable() {
+      const ym = document.getElementById('bulanFilter').value;
+      const bulanText = formatMonthLabel(ym);
+
+      const unpaidList = users
+        .map(u => {
+          const unpaidMonths = getUnpaidMonthsForUser(u, ym);
+          return {
+            user: u,
+            unpaidMonths,
+            count: unpaidMonths.length,
+            total: unpaidMonths.length * u.paket,
+            isCritical: unpaidMonths.length > MAX_ARREARS_MONTHS
+          };
+        })
+        .filter(item => item.count > 0)
+        .sort((a, b) => b.count - a.count);
+
+      const criticalList = unpaidList.filter(item => item.isCritical);
+      const totalUnpaid = unpaidList.reduce((sum, item) => sum + item.total, 0);
+
+      document.getElementById('unpaidBadge').textContent = unpaidList.length;
+      document.getElementById('statUnpaidCount').textContent = `${unpaidList.length} User`;
+      document.getElementById('statUnpaidMonth').textContent = `s/d ${bulanText}`;
+      document.getElementById('statUnpaidTotal').textContent = formatRp(totalUnpaid);
+      document.getElementById('statOverLimitCount').textContent = `${criticalList.length} User`;
+      document.getElementById('labelBulanTunggakan').textContent = bulanText;
+
+      // Banner peringatan di Tab Tunggakan & Tab Owner
+      const tBanner = document.getElementById('tunggakanCriticalBanner');
+      const oBanner = document.getElementById('ownerCriticalBanner');
+      if (criticalList.length > 0) {
+        const namesPreview = criticalList.slice(0, 3).map(i => `${i.user.name} (${i.count} bln)`).join(', ');
+        const suffix = criticalList.length > 3 ? `, dan ${criticalList.length - 3} lainnya` : '';
+        const msg = `Terdapat <strong>${criticalList.length} pelanggan</strong> yang menunggak lebih dari ${MAX_ARREARS_MONTHS} bulan: ${namesPreview}${suffix}.`;
+
+        tBanner.classList.add('show');
+        document.getElementById('tunggakanCriticalText').innerHTML = msg;
+        oBanner.classList.add('show');
+        document.getElementById('ownerCriticalText').innerHTML = msg;
+      } else {
+        tBanner.classList.remove('show');
+        oBanner.classList.remove('show');
+      }
+
+      const tbody = document.getElementById('tunggakanTableBody');
+      if (ym < REPORT_START_YM) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state" style="color:var(--navy); font-weight:600;">ℹ️ Perhitungan laporan &amp; tunggakan terhitung mulai <strong>Desember 2026</strong>. Silakan pilih bulan Desember 2026 atau setelahnya.</td></tr>`;
+        return;
+      }
+      if (unpaidList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state" style="color:var(--green); font-weight:600;">🎉 Semua pelanggan sudah lunas pada bulan ${bulanText}!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = unpaidList.map((item, i) => {
+        const u = item.user;
+        const waNum = formatWaNumber(u.phone);
+        const listBulanStr = item.unpaidMonths.map(m => formatMonthLabel(m)).join(', ');
+        const waMsg = `Halo Kak ${u.name}, mengingatkan untuk tagihan iuran WiFi selama *${item.count} bulan* (${listBulanStr}) dengan total *${formatRp(item.total)}* yang belum terbayar. Pembayaran bisa melalui transfer atau langsung ke kasir. Terima kasih!`;
+        const waLink = `https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}`;
+
+        return `
+          <tr class="${item.isCritical ? 'row-kritis' : ''}">
+            <td>${i + 1}</td>
+            <td><strong>${u.name}</strong></td>
+            <td>${u.address}</td>
+            <td>${u.phone}</td>
+            <td><span class="badge-paket">${formatRp(u.paket)}</span></td>
+            <td>
+              <div style="font-weight:700; color:${item.isCritical ? 'var(--red)' : 'var(--navy)'};">
+                ${item.count} Bulan (${formatRp(item.total)})
+              </div>
+              <div style="font-size:0.75rem; color:var(--muted);">${listBulanStr}</div>
+            </td>
+            <td>
+              ${item.isCritical
+                ? `<span class="btn-toggle status-kritis">${item.count} Bulan</span>`
+                : `<span class="btn-toggle status-belum">${item.count} Bulan</span>`
+              }
+            </td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn-toggle status-lunas" onclick="togglePayment('${u.id}')">✓ Lunas (${bulanText.split(' ')[0]})</button>
+                <a href="${waLink}" target="_blank" class="btn btn-wa">WA Tagihan</a>
+                ${item.isCritical
+                  ? `<button class="btn-lapor" onclick="openOwnerReportModal('${u.id}')">📣 Lapor Owner</button>`
+                  : ''
+                }
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Salin Rekap Tunggakan ke Clipboard (untuk dikirim ke grup / owner)
+    function copyUnpaidReport() {
+      const ym = document.getElementById('bulanFilter').value;
+      const bulanText = formatMonthLabel(ym);
+      const unpaidUsers = users.filter(u => !(payments[u.id] && payments[u.id][ym]));
+
+      if (unpaidUsers.length === 0) {
+        showToast('Tidak ada data tunggakan untuk disalin.');
+        return;
+      }
+
+      const total = unpaidUsers.reduce((s, u) => s + u.paket, 0);
+      let text = `*LAPORAN TUNGGAKAN WIFI - ${bulanText.toUpperCase()}*\n`;
+      text += `Jumlah: ${unpaidUsers.length} User | Total: ${formatRp(total)}\n\n`;
+      unpaidUsers.forEach((u, i) => {
+        text += `${i + 1}. ${u.name} (${u.address}) - ${formatRp(u.paket)} | HP: ${u.phone}\n`;
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Rekap tunggakan berhasil disalin ke clipboard!');
+    }
+
+    // Render Tabel & Kartu Owner
+    function renderOwnerDashboard() {
+      const ym = document.getElementById('bulanFilter').value;
+
+      let totalIncome = 0;
+      let paidCount = 0;
+      let c50 = 0, c80 = 0, c100 = 0;
+
+      users.forEach(u => {
+        if (u.paket === 50000) c50++;
+        else if (u.paket === 80000) c80++;
+        else if (u.paket === 100000) c100++;
+
+        if (payments[u.id] && payments[u.id][ym]) {
+          totalIncome += u.paket;
+          paidCount++;
+        }
+      });
+
+      const monthExp = expenses.filter(ex => ex.date.startsWith(ym));
+      const totalExpense = monthExp.reduce((sum, ex) => sum + ex.amount, 0);
+      const profit = totalIncome - totalExpense;
+
+      document.getElementById('statIncome').textContent = formatRp(totalIncome);
+      document.getElementById('statPaidCount').textContent = `${paidCount} dari ${users.length} pelanggan lunas`;
+      document.getElementById('statExpense').textContent = formatRp(totalExpense);
+      document.getElementById('statExpCount').textContent = `${monthExp.length} transaksi pengeluaran`;
+      document.getElementById('statProfit').textContent = formatRp(profit);
+      document.getElementById('statUsers').textContent = `${users.length} User`;
+      document.getElementById('statPaketSplit').textContent = `50k: ${c50} | 80k: ${c80} | 100k: ${c100}`;
+
+      // Laporan Perkembangan Pembayaran WiFi
+      const targetIncome = users.reduce((sum, u) => sum + Number(u.paket || 0), 0);
+      const remainingIncome = Math.max(0, targetIncome - totalIncome);
+      const unpaidUsersCount = Math.max(0, users.length - paidCount);
+      const userPct = users.length > 0 ? Math.round((paidCount / users.length) * 100) : 0;
+      const collectionRate = targetIncome > 0 ? Math.round((totalIncome / targetIncome) * 100) : 0;
+
+      document.getElementById('progressMonthLabel').textContent = formatMonthLabel(ym);
+      document.getElementById('progressPercentText').textContent = `${userPct}% (${paidCount} / ${users.length} User)`;
+      document.getElementById('progressBarFill').style.width = `${userPct}%`;
+      document.getElementById('statTargetIncome').textContent = formatRp(targetIncome);
+      document.getElementById('statRemainingIncome').textContent = formatRp(remainingIncome);
+      document.getElementById('statUnpaidUsersSub').textContent = `${unpaidUsersCount} user belum bayar`;
+      document.getElementById('statCollectionRate').textContent = `${collectionRate}%`;
+
+      const monthSet = new Set([ym]);
+      expenses.forEach(ex => monthSet.add(ex.date.slice(0, 7)));
+      Object.values(payments).forEach(pObj => {
+        Object.keys(pObj).forEach(m => { if (pObj[m]) monthSet.add(m); });
+      });
+
+      const sortedMonths = Array.from(monthSet).sort().reverse();
+      const tbody = document.getElementById('ownerMonthlyBody');
+
+      tbody.innerHTML = sortedMonths.map(m => {
+        let mInc = 0, mPaid = 0;
+        users.forEach(u => {
+          if (payments[u.id] && payments[u.id][m]) {
+            mInc += u.paket;
+            mPaid++;
+          }
+        });
+        const mExp = expenses
+          .filter(ex => ex.date.startsWith(m))
+          .reduce((sum, ex) => sum + ex.amount, 0);
+        const mProfit = mInc - mExp;
+        const mUnpaid = users.length - mPaid;
+
+        return `
+          <tr>
+            <td><strong>${formatMonthLabel(m)}</strong></td>
+            <td>${users.length} User</td>
+            <td><span style="color:var(--green); font-weight:600;">${mPaid} Lunas</span> / <span style="color:var(--amber);">${mUnpaid} Belum</span></td>
+            <td style="color:var(--green); font-weight:600;">${formatRp(mInc)}</td>
+            <td style="color:var(--red); font-weight:600;">${formatRp(mExp)}</td>
+            <td><strong>${formatRp(mProfit)}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Export Data User ke Excel (.xlsx)
+    function exportUsersToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat. Periksa koneksi internet Anda.');
+        return;
+      }
+      const ym = document.getElementById('bulanFilter').value;
+      const rows = users.map((u, i) => ({
+        No: i + 1,
+        TglPasang: u.tglPasang,
+        Nama: u.name,
+        Alamat: u.address,
+        NoHP: u.phone,
+        Paket: u.paket,
+        StatusBulanIni: (payments[u.id] && payments[u.id][ym]) ? 'Lunas' : 'Belum Bayar'
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data Pelanggan');
+      XLSX.writeFile(wb, `Data-Pelanggan-WiFi-${ym}.xlsx`);
+      showToast('Data pelanggan berhasil diexport ke Excel!');
+    }
+
+    function downloadExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat.');
+        return;
+      }
+      const sample = [
+        { TglPasang: '2026-12-01', Nama: 'Contoh Pelanggan', Alamat: 'Jl. Mawar No. 1', NoHP: '081234567890', Paket: 50000 }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template');
+      XLSX.writeFile(wb, 'Template-Import-Pelanggan-WiFi.xlsx');
+      showToast('Template Excel berhasil diunduh!');
+    }
+
+    function importUsersFromExcel(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat.');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet);
+
+          let added = 0;
+          let updated = 0;
+          rows.forEach((r, idx) => {
+            const name = String(r.Nama || r.nama || r.Name || '').trim();
+            if (!name) return;
+            const phone = String(r.NoHP || r.HP || r.phone || r['No. HP / WA'] || '').trim();
+            const address = String(r.Alamat || r.alamat || r.Address || '').trim();
+            const tglPasang = String(r.TglPasang || r['Tgl Pasang'] || todayStr).trim();
+            const paketRaw = Number(String(r.Paket || r.paket || r['Jenis Iuran'] || 50000).replace(/[^0-9]/g, '')) || 50000;
+
+            const existingIdx = users.findIndex(u => u.name.toLowerCase() === name.toLowerCase() && u.phone === phone);
+            if (existingIdx !== -1) {
+              users[existingIdx] = { ...users[existingIdx], tglPasang, address, paket: paketRaw };
+              updated++;
+            } else {
+              users.push({
+                id: String(Date.now() + idx),
+                tglPasang,
+                name,
+                address,
+                phone,
+                paket: paketRaw
+              });
+              added++;
+            }
+          });
+
+          saveData();
+          renderAll();
+          showToast(`Import selesai: ${added} ditambahkan, ${updated} diperbarui.`);
+        } catch (err) {
+          showToast('Gagal membaca file Excel. Pastikan format sesuai template.');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function copyProgressReport() {
+      const ym = document.getElementById('bulanFilter').value;
+      const bulanText = formatMonthLabel(ym);
+      let paidCount = 0;
+      let totalIncome = 0;
+      let targetIncome = 0;
+
+      users.forEach(u => {
+        targetIncome += Number(u.paket || 0);
+        if (payments[u.id] && payments[u.id][ym]) {
+          paidCount++;
+          totalIncome += Number(u.paket || 0);
+        }
+      });
+
+      const remaining = Math.max(0, targetIncome - totalIncome);
+      const pct = targetIncome > 0 ? Math.round((totalIncome / targetIncome) * 100) : 0;
+
+      let text = `*LAPORAN PERKEMBANGAN PEMBAYARAN WIFI*\n`;
+      text += `Bulan: ${bulanText}\n\n`;
+      text += `Total Pelanggan Aktif: ${users.length} User\n`;
+      text += `Lunas: ${paidCount} User | Belum Bayar: ${users.length - paidCount} User\n`;
+      text += `Pemasukan Masuk: *${formatRp(totalIncome)}*\n`;
+      text += `Target Penuh: ${formatRp(targetIncome)}\n`;
+      text += `Sisa Piutang: ${formatRp(remaining)}\n`;
+      text += `Rasio Kolektibilitas: *${pct}%*`;
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Laporan perkembangan berhasil disalin!');
+    }
+
+    function renderAll() {
+      renderKasirTable();
+      renderExpenseTable();
+      renderTunggakanTable();
+      renderOwnerDashboard();
+    }
+
+    // Inisialisasi awal
+    updateLockUI();
+    renderAll();
+  </script>
+
+  <!-- Modul Sinkronisasi Real-Time Antar Perangkat (HP & PC) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const badge = document.getElementById('syncStatusBadge');
+    const setSyncBadge = (text, bg, color) => {
+      if (!badge) return;
+      badge.textContent = text;
+      badge.style.background = bg;
+      badge.style.color = color;
+    };
+
+    // Isi form konfigurasi dari localStorage jika sebelumnya sudah disimpan
+    const savedCustomConfigStr = localStorage.getItem('wifi_custom_firebase_config') || '';
+    const savedSyncId = localStorage.getItem('wifi_custom_sync_id') || 'wifi-utama';
+    const cfgInput = document.getElementById('customFirebaseConfigInput');
+    const syncIdInput = document.getElementById('customSyncIdInput');
+    if (cfgInput) cfgInput.value = savedCustomConfigStr;
+    if (syncIdInput) syncIdInput.value = savedSyncId;
+
+    window.saveCloudConfig = (e) => {
+      e.preventDefault();
+      const rawCfg = (document.getElementById('customFirebaseConfigInput').value || '').trim();
+      const syncId = (document.getElementById('customSyncIdInput').value || 'wifi-utama').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+
+      if (!rawCfg) {
+        showToast('Mohon isi JSON Konfigurasi Cloud terlebih dahulu.');
+        return;
+      }
+      try {
+        JSON.parse(rawCfg);
+      } catch {
+        showToast('Format JSON tidak valid! Periksa kembali kurung & tanda kutip.');
+        return;
+      }
+
+      localStorage.setItem('wifi_custom_firebase_config', rawCfg);
+      localStorage.setItem('wifi_custom_sync_id', syncId || 'wifi-utama');
+      showToast('Konfigurasi disimpan! Memuat ulang untuk menghubungkan...');
+      setTimeout(() => window.location.reload(), 1000);
+    };
+
+    window.resetCloudConfig = () => {
+      localStorage.removeItem('wifi_custom_firebase_config');
+      localStorage.removeItem('wifi_custom_sync_id');
+      showToast('Konfigurasi cloud dihapus. Kembali ke Mode Lokal...');
+      setTimeout(() => window.location.reload(), 900);
+    };
+
+    try {
+      let firebaseConfig = null;
+      let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+      // Prioritaskan konfigurasi manual (untuk Netlify / hosting eksternal)
+      if (savedCustomConfigStr) {
+        firebaseConfig = JSON.parse(savedCustomConfigStr);
+        appId = savedSyncId || 'wifi-utama';
+      } else if (typeof __firebase_config !== 'undefined') {
+        firebaseConfig = JSON.parse(__firebase_config);
+      }
+
+      if (!firebaseConfig) {
+        setSyncBadge('💾 Mode Lokal (Atur Cloud di Owner)', 'rgba(255,255,255,0.12)', '#e2e8f0');
+      } else {
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Login terlebih dahulu sebelum operasi database
+        let userCred = null;
+        if (!savedCustomConfigStr && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          userCred = await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          userCred = await signInAnonymously(auth);
+        }
+
+        const currentUser = userCred?.user || auth.currentUser;
+        if (!currentUser) {
+          setSyncBadge('⚠️ Gagal Auth', '#fee2e2', '#dc2626');
+        } else {
+          const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'wifi_manager', 'main_state');
+          let isFirstSnapshot = true;
+
+          // Daftarkan fungsi simpan ke cloud untuk dipanggil oleh saveData()
+          window._cloudSaveFn = async (payload) => {
+            if (!auth.currentUser) return;
+            try {
+              setSyncBadge('🔄 Menyimpan...', 'rgba(250,204,21,0.25)', '#fef08a');
+              await setDoc(stateDocRef, payload, { merge: true });
+              setSyncBadge('☁️ Tersinkronisasi', '#dcfce7', '#16a34a');
+            } catch (err) {
+              console.error('Gagal sinkronisasi ke cloud:', err);
+              setSyncBadge('⚠️ Gagal Simpan', '#fee2e2', '#dc2626');
+            }
+          };
+
+          // Dengarkan perubahan data secara real-time dari HP / perangkat lain
+          onSnapshot(
+            stateDocRef,
+            (snapshot) => {
+              if (snapshot.exists()) {
+                const data = snapshot.data();
+                if (Array.isArray(data.users)) users = data.users;
+                if (data.payments && typeof data.payments === 'object') payments = data.payments;
+                if (Array.isArray(data.expenses)) expenses = data.expenses;
+                if (typeof data.ownerPin === 'string' && data.ownerPin.length >= 4) ownerPin = data.ownerPin;
+                if (typeof data.ownerPhone === 'string') {
+                  ownerPhone = data.ownerPhone;
+                  const phoneInput = document.getElementById('ownerPhoneInput');
+                  if (phoneInput) phoneInput.value = ownerPhone;
+                }
+
+                // Perbarui tampilan lokal tanpa memicu loop save
+                localStorage.setItem('wifi_users', JSON.stringify(users));
+                localStorage.setItem('wifi_payments', JSON.stringify(payments));
+                localStorage.setItem('wifi_expenses', JSON.stringify(expenses));
+                localStorage.setItem('wifi_owner_pin', ownerPin);
+                localStorage.setItem('wifi_owner_phone', ownerPhone);
+
+                renderAll();
+                setSyncBadge('☁️ Tersinkronisasi', '#dcfce7', '#16a34a');
+              } else if (isFirstSnapshot) {
+                // Jika cloud masih kosong, unggah data awal
+                window._cloudSaveFn({
+                  users,
+                  payments,
+                  expenses,
+                  ownerPin,
+                  ownerPhone,
+                  updatedAt: new Date().toISOString()
+                });
+              }
+              isFirstSnapshot = false;
+            },
+            (error) => {
+              console.error('Error listener sinkronisasi:', error);
+              setSyncBadge('⚠️ Offline / Lokal', '#fef3c7', '#d97706');
+            }
+          );
+        }
+      }
+    } catch (err) {
+      console.error('Inisialisasi sinkronisasi gagal:', err);
+      setSyncBadge('💾 Mode Lokal', 'rgba(255,255,255,0.12)', '#e2e8f0');
+    }
+  </script>
+<style>
+
+    /* Styling tambahan untuk tabel dan input yang rapi */
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+    }
+    .input-cell {
+      background-color: #fffbeb; /* Aksen krem lembut sesuai keterangan Excel */
+      border: 1px solid #f59e0b66;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-cell:focus {
+      outline: none;
+      border-color: #d97706;
+      box-shadow: 0 0 0 2px #fde68a;
+      background-color: #ffffff;
+    }
+    /* Hilangkan spinner angka agar tampilan lebih bersih */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+    /* Custom scrollbar untuk tabel horizontal */
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  
+#suite-calculator { color:#1e293b; }
+#suite-calculator .table-scroll { overflow-x:auto; }
+</style>
+<script>
+function showSuite(which) {
+ const m=document.getElementById('suite-management'), c=document.getElementById('suite-calculator');
+ if(m) m.style.display=which==='management'?'':'none';
+ if(c) c.style.display=which==='calculator'?'':'none';
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+<script>
+
+    // ===================== DATA REFERENSI (PERSIS SESUAI EXCEL) =====================
+    const FBT_REF = [
+      { label: "Tanpa Rasio (Ujung)", passLoss: 0,    tapLoss: 0,    theoryMain: 0,        note: "ODP terakhir: langsung masuk ke PLC" },
+      { label: "95/5",                passLoss: 0.5,  tapLoss: 13.4, theoryMain: 0.222764, note: "Sangat dekat OLT/ODC" },
+      { label: "90/10",               passLoss: 0.8,  tapLoss: 10.4, theoryMain: 0.457575, note: "Titik awal jalur panjang" },
+      { label: "85/15",               passLoss: 1.05, tapLoss: 8.6,  theoryMain: 0.705811, note: "Titik awal-tengah" },
+      { label: "80/20",               passLoss: 1.3,  tapLoss: 7.3,  theoryMain: 0.9691,   note: "Titik awal standar" },
+      { label: "75/25",               passLoss: 1.6,  tapLoss: 6.4,  theoryMain: 1.249387, note: "Titik tengah" },
+      { label: "70/30",               passLoss: 1.9,  tapLoss: 5.6,  theoryMain: 1.54902,  note: "Titik tengah" },
+      { label: "65/35",               passLoss: 2.2,  tapLoss: 4.9,  theoryMain: 1.870866, note: "Titik tengah-akhir" },
+      { label: "60/40",               passLoss: 2.55, tapLoss: 4.3,  theoryMain: 2.218487, note: "Titik menjelang akhir" },
+      { label: "55/45",               passLoss: 2.95, tapLoss: 3.8,  theoryMain: 2.596373, note: "Titik menjelang akhir" },
+      { label: "50/50",               passLoss: 3.4,  tapLoss: 3.4,  theoryMain: 3.0103,   note: "Pembagian daya seimbang" },
+    ];
+
+    const PLC_REF = [
+      { label: "Tanpa PLC", loss: 0,    theory: 0,       excess: 0,    note: "Hanya pass-through / tidak ada distribusi" },
+      { label: "PLC 1:2",   loss: 3.8,  theory: 3.0103,  excess: 0.79, note: "Distribusi 2 pelanggan" },
+      { label: "PLC 1:4",   loss: 7.3,  theory: 6.0206,  excess: 1.28, note: "Distribusi 4 pelanggan" },
+      { label: "PLC 1:8",   loss: 10.6, theory: 9.0309,  excess: 1.57, note: "Distribusi 8 pelanggan (paling umum)" },
+      { label: "PLC 1:16",  loss: 13.8, theory: 12.0412, excess: 1.76, note: "Distribusi 16 pelanggan" },
+      { label: "PLC 1:32",  loss: 17.2, theory: 15.0515, excess: 2.15, note: "Distribusi 32 pelanggan" },
+      { label: "PLC 1:64",  loss: 20.5, theory: 18.0618, excess: 2.44, note: "Distribusi 64 pelanggan" },
+    ];
+
+    const DEFAULT_PARAMS = { tx: 3, fiber: 0.35, splice: 0.1, conn: 0.5 };
+
+    const DEFAULT_ROWS = [
+      { name: "ODP 1",          status: "Aktif",     dist: 0.5, splice: 2, conn: 2, fbt: "95/5",                plc: "PLC 1:4" },
+      { name: "ODP 2",          status: "Aktif",     dist: 0.3, splice: 2, conn: 2, fbt: "90/10",               plc: "PLC 1:4" },
+      { name: "ODP 3",          status: "Aktif",     dist: 0.3, splice: 2, conn: 2, fbt: "85/15",               plc: "PLC 1:4" },
+      { name: "ODP 4",          status: "Aktif",     dist: 0.3, splice: 2, conn: 2, fbt: "80/20",               plc: "PLC 1:4" },
+      { name: "ODP 5",          status: "Aktif",     dist: 0.3, splice: 2, conn: 2, fbt: "75/25",               plc: "PLC 1:4" },
+      { name: "ODP 6",          status: "Aktif",     dist: 0.3, splice: 2, conn: 2, fbt: "70/30",               plc: "PLC 1:4" },
+      { name: "ODP 7",          status: "Aktif",     dist: 0.3, splice: 2, conn: 2, fbt: "65/35",               plc: "PLC 1:4" },
+      { name: "ODP 8",          status: "Non-Aktif", dist: 0.3, splice: 2, conn: 2, fbt: "60/40",               plc: "PLC 1:4" },
+      { name: "ODP 9",          status: "Non-Aktif", dist: 0.3, splice: 2, conn: 2, fbt: "50/50",               plc: "PLC 1:4" },
+      { name: "ODP 10 (Ujung)", status: "Non-Aktif", dist: 0.3, splice: 2, conn: 2, fbt: "Tanpa Rasio (Ujung)", plc: "PLC 1:4" },
+    ];
+
+    let rowsState = DEFAULT_ROWS.map(r => ({ ...r }));
+
+    // ===================== HELPER =====================
+    const fmt = (n, dec = 3) => {
+      if (n === null || n === undefined || Number.isNaN(n)) return "-";
+      return parseFloat(n.toFixed(dec)).toString();
+    };
+
+    const getFbt = (label) => FBT_REF.find(f => f.label === label) || FBT_REF[0];
+    const getPlc = (label) => PLC_REF.find(p => p.label === label) || PLC_REF[0];
+
+    function getStatusBadge(label) {
+      if (label === "AMAN") {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">AMAN</span>`;
+      }
+      if (label === "MARGIN TIPIS") {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">MARGIN TIPIS</span>`;
+      }
+      if (label === "KRITIS") {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-100 text-red-800 border border-red-200">KRITIS</span>`;
+      }
+      return `<span class="text-slate-400">-</span>`;
+    }
+
+    // ===================== NAVIGASI TAB =====================
+    function switchTab(tabName) {
+      const tabs = ['cascade', 'custom', 'ref'];
+      tabs.forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          btn.classList.add('border-blue-600', 'text-blue-600', 'font-semibold');
+          btn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+        } else {
+          btn.classList.remove('border-blue-600', 'text-blue-600', 'font-semibold');
+          btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+        }
+      });
+    }
+
+    // ===================== RENDER TAB 1 =====================
+    function renderCascadeTable() {
+      const tbody = document.getElementById('cascade-tbody');
+      tbody.innerHTML = rowsState.map((row, idx) => {
+        const fbtOpts = FBT_REF.map(f => `<option value="${f.label}" ${f.label === row.fbt ? 'selected' : ''}>${f.label}</option>`).join('');
+        const plcOpts = PLC_REF.map(p => `<option value="${p.label}" ${p.label === row.plc ? 'selected' : ''}>${p.label}</option>`).join('');
+        return `
+          <tr id="row-${idx}" class="hover:bg-slate-50/80 transition-colors">
+            <td class="px-3 py-2 font-semibold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-200 whitespace-nowrap">${row.name}</td>
+            <td class="px-1.5 py-1.5 text-center">
+              <select class="input-cell rounded px-1.5 py-1 text-xs font-medium" onchange="updateRow(${idx}, 'status', this.value)">
+                <option value="Aktif" ${row.status === 'Aktif' ? 'selected' : ''}>Aktif</option>
+                <option value="Non-Aktif" ${row.status === 'Non-Aktif' ? 'selected' : ''}>Non-Aktif</option>
+              </select>
+            </td>
+            <td class="px-1.5 py-1.5 text-center">
+              <input type="number" step="0.1" min="0" value="${row.dist}" class="input-cell rounded px-1.5 py-1 text-xs w-16 text-center" onchange="updateRow(${idx}, 'dist', parseFloat(this.value) || 0)" />
+            </td>
+            <td class="px-1.5 py-1.5 text-center">
+              <input type="number" step="1" min="0" value="${row.splice}" class="input-cell rounded px-1.5 py-1 text-xs w-14 text-center" onchange="updateRow(${idx}, 'splice', parseInt(this.value) || 0)" />
+            </td>
+            <td class="px-1.5 py-1.5 text-center">
+              <input type="number" step="1" min="0" value="${row.conn}" class="input-cell rounded px-1.5 py-1 text-xs w-14 text-center" onchange="updateRow(${idx}, 'conn', parseInt(this.value) || 0)" />
+            </td>
+            <td class="px-1.5 py-1.5 text-center">
+              <select class="input-cell rounded px-1.5 py-1 text-xs" onchange="updateRow(${idx}, 'fbt', this.value)">${fbtOpts}</select>
+            </td>
+            <td class="px-1.5 py-1.5 text-center">
+              <select class="input-cell rounded px-1.5 py-1 text-xs" onchange="updateRow(${idx}, 'plc', this.value)">${plcOpts}</select>
+            </td>
+            <td id="cell-pin-${idx}" class="px-2.5 py-2 text-right font-mono bg-slate-50/50">-</td>
+            <td id="cell-loss-line-${idx}" class="px-2.5 py-2 text-right font-mono bg-slate-50/50">-</td>
+            <td id="cell-loss-tap-${idx}" class="px-2.5 py-2 text-right font-mono bg-slate-50/50">-</td>
+            <td id="cell-loss-plc-${idx}" class="px-2.5 py-2 text-right font-mono bg-slate-50/50">-</td>
+            <td id="cell-rx-${idx}" class="px-2.5 py-2 text-right font-mono font-bold text-blue-900 bg-blue-50/40">-</td>
+            <td id="cell-loss-pass-${idx}" class="px-2.5 py-2 text-right font-mono bg-slate-50/50">-</td>
+            <td id="cell-pout-${idx}" class="px-2.5 py-2 text-right font-mono bg-slate-50/50">-</td>
+            <td id="cell-status-${idx}" class="px-2.5 py-2 text-center">-</td>
+          </tr>
+        `;
+      }).join('');
+      recalculateCascade();
+    }
+
+    function updateRow(idx, field, value) {
+      rowsState[idx][field] = value;
+      recalculateCascade();
+    }
+
+    function recalculateCascade() {
+      const tx = parseFloat(document.getElementById('param-tx').value) || 0;
+      const fiberAtt = parseFloat(document.getElementById('param-fiber').value) || 0;
+      const spliceLoss = parseFloat(document.getElementById('param-splice').value) || 0;
+      const connLoss = parseFloat(document.getElementById('param-conn').value) || 0;
+
+      let prevOutPower = tx;
+      let activeCount = 0;
+      let totalDist = 0;
+      let totalSplice = 0;
+      let totalConn = 0;
+      let totalLineLoss = 0;
+      let rxValues = [];
+
+      rowsState.forEach((row, idx) => {
+        const tr = document.getElementById(`row-${idx}`);
+        const cPin = document.getElementById(`cell-pin-${idx}`);
+        const cLine = document.getElementById(`cell-loss-line-${idx}`);
+        const cTap = document.getElementById(`cell-loss-tap-${idx}`);
+        const cPlc = document.getElementById(`cell-loss-plc-${idx}`);
+        const cRx = document.getElementById(`cell-rx-${idx}`);
+        const cPass = document.getElementById(`cell-loss-pass-${idx}`);
+        const cPout = document.getElementById(`cell-pout-${idx}`);
+        const cStatus = document.getElementById(`cell-status-${idx}`);
+
+        if (row.status !== 'Aktif') {
+          tr.classList.add('opacity-60');
+          cPin.textContent = '-';
+          cLine.textContent = '-';
+          cTap.textContent = '-';
+          cPlc.textContent = '-';
+          cRx.textContent = '-';
+          cPass.textContent = '-';
+          cPout.textContent = '-';
+          cStatus.innerHTML = '-';
+          return;
+        }
+
+        tr.classList.remove('opacity-60');
+        const fbt = getFbt(row.fbt);
+        const plc = getPlc(row.plc);
+
+        const pIn = activeCount === 0 ? tx : prevOutPower;
+        const lossLine = (row.dist * fiberAtt) + (row.splice * spliceLoss) + (row.conn * connLoss);
+        const lossTap = fbt.tapLoss;
+        const lossPlc = plc.loss;
+        const rxOnu = pIn - lossLine - lossTap - lossPlc;
+        const lossPass = fbt.passLoss;
+        const pOut = pIn - lossLine - lossPass;
+
+        prevOutPower = pOut;
+        activeCount++;
+        totalDist += row.dist;
+        totalSplice += row.splice;
+        totalConn += row.conn;
+        totalLineLoss += lossLine;
+        rxValues.push(rxOnu);
+
+        let rxStatus = "KRITIS";
+        if (rxOnu >= -24) rxStatus = "AMAN";
+        else if (rxOnu >= -27) rxStatus = "MARGIN TIPIS";
+
+        cPin.textContent = fmt(pIn, 3);
+        cLine.textContent = fmt(lossLine, 3);
+        cTap.textContent = fmt(lossTap, 3);
+        cPlc.textContent = fmt(lossPlc, 3);
+        cRx.textContent = fmt(rxOnu, 3);
+        cPass.textContent = fmt(lossPass, 3);
+        cPout.textContent = fmt(pOut, 3);
+        cStatus.innerHTML = getStatusBadge(rxStatus);
+      });
+
+      const avgRx = rxValues.length ? rxValues.reduce((a, b) => a + b, 0) / rxValues.length : null;
+      const minRx = rxValues.length ? Math.min(...rxValues) : null;
+
+      let lineStatus = "-";
+      if (minRx !== null) {
+        if (minRx >= -23) lineStatus = "AMAN";
+        else if (minRx >= -26) lineStatus = "MARGIN TIPIS";
+        else lineStatus = "KRITIS";
+      }
+
+      // Update Kartu Ringkasan
+      document.getElementById('sum-active').textContent = activeCount;
+      document.getElementById('sum-distance').textContent = fmt(totalDist, 3);
+      document.getElementById('sum-avg-rx').textContent = fmt(avgRx, 3);
+      document.getElementById('sum-min-rx').textContent = fmt(minRx, 3);
+
+      const sumBadge = document.getElementById('sum-status-badge');
+      sumBadge.textContent = lineStatus;
+      sumBadge.className = "inline-flex items-center justify-center px-2.5 py-1 rounded-md text-xs font-bold border ";
+      if (lineStatus === "AMAN") sumBadge.className += "bg-emerald-100 text-emerald-800 border-emerald-200";
+      else if (lineStatus === "MARGIN TIPIS") sumBadge.className += "bg-amber-100 text-amber-800 border-amber-300";
+      else if (lineStatus === "KRITIS") sumBadge.className += "bg-red-100 text-red-800 border-red-200";
+      else sumBadge.className += "bg-slate-100 text-slate-600 border-slate-200";
+
+      // Update Baris Total / Rata-rata
+      document.getElementById('cascade-tfoot').innerHTML = `
+        <tr>
+          <td class="px-3 py-2.5 sticky left-0 bg-slate-100 z-10 border-r border-slate-200 whitespace-nowrap">TOTAL / RATA-RATA</td>
+          <td class="px-2 py-2.5 text-center">${activeCount} Aktif</td>
+          <td class="px-2 py-2.5 text-center font-mono">${fmt(totalDist, 3)}</td>
+          <td class="px-2 py-2.5 text-center font-mono">${totalSplice}</td>
+          <td class="px-2 py-2.5 text-center font-mono">${totalConn}</td>
+          <td colspan="2" class="px-2 py-2.5 text-center text-slate-400">-</td>
+          <td class="px-2.5 py-2.5 text-right text-slate-400">-</td>
+          <td class="px-2.5 py-2.5 text-right font-mono">${fmt(totalLineLoss, 3)}</td>
+          <td colspan="2" class="px-2.5 py-2.5 text-right text-slate-400">-</td>
+          <td class="px-2.5 py-2.5 text-right font-mono text-blue-900">Avg: ${fmt(avgRx, 3)}</td>
+          <td colspan="2" class="px-2.5 py-2.5 text-right text-slate-400">-</td>
+          <td class="px-2.5 py-2.5 text-center">${getStatusBadge(lineStatus)}</td>
+        </tr>
+      `;
+    }
+
+    function resetDefaultData() {
+      document.getElementById('param-tx').value = DEFAULT_PARAMS.tx;
+      document.getElementById('param-fiber').value = DEFAULT_PARAMS.fiber;
+      document.getElementById('param-splice').value = DEFAULT_PARAMS.splice;
+      document.getElementById('param-conn').value = DEFAULT_PARAMS.conn;
+      rowsState = DEFAULT_ROWS.map(r => ({ ...r }));
+      renderCascadeTable();
+    }
+
+    // ===================== TAB 2: KALKULATOR RASIO CUSTOM =====================
+    function calculateCustomRatio() {
+      let mainPct = parseFloat(document.getElementById('custom-main').value);
+      if (Number.isNaN(mainPct)) mainPct = 80;
+      if (mainPct < 1) mainPct = 1;
+      if (mainPct > 99) mainPct = 99;
+
+      const tapPct = 100 - mainPct;
+      const excess = parseFloat(document.getElementById('custom-excess').value) || 0;
+
+      document.getElementById('custom-tap').value = tapPct;
+      document.getElementById('custom-main-dec').textContent = `Desimal: ${(mainPct / 100).toFixed(2)}`;
+      document.getElementById('custom-tap-dec').textContent = `Desimal: ${(tapPct / 100).toFixed(2)}`;
+
+      const lossMain = -10 * Math.log10(mainPct / 100) + excess;
+      const lossTap = -10 * Math.log10(tapPct / 100) + excess;
+
+      document.getElementById('out-loss-main').textContent = lossMain.toFixed(4);
+      document.getElementById('out-loss-tap').textContent = lossTap.toFixed(4);
+      document.getElementById('out-total-pct').textContent = `${mainPct + tapPct}%`;
+    }
+
+    // ===================== TAB 3: REFERENSI SPLITTER =====================
+    function renderReferenceTables() {
+      document.getElementById('ref-fbt-tbody').innerHTML = FBT_REF.map(f => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">${f.label}</td>
+          <td class="px-3 py-2 text-right font-mono">${f.passLoss}</td>
+          <td class="px-3 py-2 text-right font-mono">${f.tapLoss}</td>
+          <td class="px-3 py-2 text-right font-mono text-slate-500">${f.theoryMain}</td>
+          <td class="px-3 py-2 text-slate-600">${f.note}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('ref-plc-tbody').innerHTML = PLC_REF.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">${p.label}</td>
+          <td class="px-3 py-2 text-right font-mono">${p.loss}</td>
+          <td class="px-3 py-2 text-right font-mono text-slate-500">${p.theory}</td>
+          <td class="px-3 py-2 text-right font-mono text-slate-500">${p.excess}</td>
+          <td class="px-3 py-2 text-slate-600">${p.note}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ===================== INISIALISASI =====================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCascadeTable();
+      calculateCustomRatio();
+      renderReferenceTables();
+    });
+  
+</script>
+</body>
+</html>
